@@ -43,25 +43,25 @@ object MikuGlass {
     @JvmField val enabled: Boolean = SystemProperties.getBoolean(PREFIX + "enable", true)
 
     // Shade background tint (drawn over the blurred backdrop).
-    private val shadeAlphaDark = prop("shade_alpha_dark", 0.62f)
-    private val shadeAlphaLight = prop("shade_alpha_light", 0.50f)
+    private val shadeAlphaDark = prop("shade_alpha_dark", 0.44f)
+    private val shadeAlphaLight = prop("shade_alpha_light", 0.36f)
     private val scrimAlphaDark = prop("scrim_alpha_dark", 0.25f)
     private val scrimAlphaLight = prop("scrim_alpha_light", 0.04f)
     private val notifPanelAlpha = prop("notif_panel_alpha", 0.0f)
 
     // Translucent fill used by tiles, slider tracks and notification cards.
-    private val fillAlphaDark = prop("fill_alpha_dark", 0.14f)
-    private val fillAlphaLight = prop("fill_alpha_light", 0.50f)
+    private val fillAlphaDark = prop("fill_alpha_dark", 0.16f)
+    private val fillAlphaLight = prop("fill_alpha_light", 0.44f)
 
     // Rim highlight: white, fading from top to bottom.
-    @JvmField val rimTopAlpha: Float = prop("rim_top", 0.35f)
-    @JvmField val rimBottomAlpha: Float = prop("rim_bottom", 0.06f)
-    @JvmField val rimWidthDp: Float = prop("rim_width_dp", 1.0f, max = 3f)
+    @JvmField val rimTopAlpha: Float = prop("rim_top", 0.50f)
+    @JvmField val rimBottomAlpha: Float = prop("rim_bottom", 0.10f)
+    @JvmField val rimWidthDp: Float = prop("rim_width_dp", 1.25f, max = 3f)
 
     // Lockscreen: per-card background blur for notifications and shortcuts.
     @JvmField
     val lockscreenBlur: Boolean = enabled && SystemProperties.getBoolean(PREFIX + "lockscreen_blur", true)
-    private val lockCardAlpha = prop("lock_card_alpha", 0.40f)
+    private val lockCardAlpha = prop("lock_card_alpha", 0.24f)
     private val pressedFillAlpha = prop("pressed_fill_alpha", 0.35f)
 
     private val NEUTRAL_DARK = Color.rgb(0x1C, 0x1C, 0x1E)
@@ -171,10 +171,11 @@ object MikuGlass {
     private val rimPath = Path()
     private val rimRect = RectF()
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     /**
-     * Draws the rim inside the rounded rect [left, top, right, bottom] with the given 8-value
-     * corner radii. UI thread only (shares a Path/Paint).
+     * Draws Glassmorphism specular sheen and diagonal refractive rim inside the rounded rect
+     * [left, top, right, bottom] with the given 8-value corner radii. UI thread only.
      */
     @JvmStatic
     fun drawRim(
@@ -191,19 +192,42 @@ object MikuGlass {
         rimRect.set(left, top, right, bottom)
         rimPath.rewind()
         rimPath.addRoundRect(rimRect, radii, Path.Direction.CW)
+
+        // Subtle diagonal frost specular highlight across the glass surface
+        sheenPaint.shader =
+            LinearGradient(
+                left,
+                top,
+                right,
+                bottom,
+                intArrayOf(
+                    withAlpha(Color.WHITE, 0.14f),
+                    withAlpha(Color.WHITE, 0.03f),
+                    Color.TRANSPARENT,
+                ),
+                floatArrayOf(0f, 0.42f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+
+        // Diagonal top-left lit refractive glass border
         rimPaint.strokeWidth = width * 2f
         rimPaint.shader =
             LinearGradient(
-                0f,
+                left,
                 top,
-                0f,
+                right,
                 bottom,
-                withAlpha(Color.WHITE, rimTopAlpha),
-                withAlpha(Color.WHITE, rimBottomAlpha),
+                intArrayOf(
+                    withAlpha(Color.WHITE, rimTopAlpha),
+                    withAlpha(Color.WHITE, (rimTopAlpha + rimBottomAlpha) * 0.45f),
+                    withAlpha(Color.WHITE, rimBottomAlpha),
+                ),
+                floatArrayOf(0f, 0.48f, 1f),
                 Shader.TileMode.CLAMP,
             )
         val save = canvas.save()
         canvas.clipPath(rimPath)
+        canvas.drawPath(rimPath, sheenPaint)
         canvas.drawPath(rimPath, rimPaint)
         canvas.restoreToCount(save)
     }

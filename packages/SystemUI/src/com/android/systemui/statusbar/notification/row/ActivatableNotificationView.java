@@ -373,13 +373,18 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean usesBlurredBackground() {
-        return usesTransparentBackground()
-                && (lockscreenBlurForNotifications() || (MikuGlass.lockscreenBlur && mOnKeyguard));
+        if (MikuGlass.lockscreenBlur && mOnKeyguard) {
+            return true;
+        }
+        return usesTransparentBackground() && lockscreenBlurForNotifications();
     }
 
     protected boolean usesTransparentBackground() {
+        if (MikuGlass.enabled && (!mOnKeyguard || MikuGlass.lockscreenBlur)) {
+            return true;
+        }
         return mIsBlurSupported && notificationRowTransparency()
-                && (!mOnKeyguard || lockscreenBlurForNotifications() || MikuGlass.lockscreenBlur);
+                && (!mOnKeyguard || lockscreenBlurForNotifications());
     }
 
     @Override
@@ -886,7 +891,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         mOnKeyguard = onKeyguard;
         mBackgroundNormal.setOnKeyguard(mOnKeyguard);
         mBackgroundNormal.setMikuGlassOnKeyguard(mOnKeyguard);
-        if (notificationRowTransparency()) {
+        if (notificationRowTransparency() || MikuGlass.enabled) {
             updateBackgroundTint();
             if (MikuGlass.lockscreenBlur) {
                 // MikuUI glass: per-card blur only while on the lockscreen.

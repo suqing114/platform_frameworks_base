@@ -79,6 +79,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
     private int mNormalColor;
+    private int mOpaqueColor;
     private final int convexR = 9;
     private final int concaveR = 22;
     private BackgroundBlurDrawable mBackgroundBlurDrawable;
@@ -98,6 +99,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 R.color.notification_state_color_light);
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
+        mOpaqueColor = mContext.getColor(
+                com.android.internal.R.color.materialColorSurfaceContainer);
         if (notificationRowTransparency()) {
             mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
         } else  {
@@ -172,7 +175,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
      * ActivatableNotificationView passes for normal cards (notificationBackgroundTintOptimization).
      */
     private boolean isMikuGlassUntinted(int tintColor) {
-        return tintColor == 0 || tintColor == mNormalColor;
+        return tintColor == 0 || tintColor == mNormalColor || tintColor == mOpaqueColor;
     }
 
     private int mikuGlassCardColor() {
@@ -437,10 +440,12 @@ public class NotificationBackgroundView extends View implements Dumpable,
         Drawable baseLayer = getBaseBackgroundLayer();
         // MikuUI glass: an untinted card is painted with the translucent glass fill. mTintColor
         // keeps the logical color, so contrast / stateful-color logic is unchanged.
-        final int drawColor = (MikuGlass.enabled && isMikuGlassUntinted(tintColor))
-                ? mikuGlassCardColor() : tintColor;
-        if (notificationRowTransparency()) {
-            ((GradientDrawable) baseLayer.mutate()).setColor(drawColor);
+        final boolean isGlass = MikuGlass.enabled && isMikuGlassUntinted(tintColor);
+        final int drawColor = isGlass ? mikuGlassCardColor() : tintColor;
+        if ((notificationRowTransparency() || isGlass) && baseLayer instanceof GradientDrawable) {
+            GradientDrawable gd = (GradientDrawable) baseLayer.mutate();
+            gd.setTintList(null);
+            gd.setColor(drawColor);
         } else {
             baseLayer.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP);
             baseLayer.setTint(drawColor);

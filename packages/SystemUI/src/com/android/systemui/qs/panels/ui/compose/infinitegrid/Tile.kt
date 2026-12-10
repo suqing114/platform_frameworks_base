@@ -81,7 +81,7 @@ import com.android.mechanics.effects.VerticalTactileSurfaceRevealEffect
 import com.android.systemui.miku.glass.MikuGlass
 import com.android.systemui.miku.glass.mikuGlassFill
 import com.android.systemui.miku.glass.mikuGlassIsNight
-import com.android.systemui.miku.glass.mikuGlassRim
+import com.android.systemui.miku.glass.mikuNeumorphicButton
 import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTargetResolutionEnabled
@@ -373,7 +373,7 @@ private fun TileExpandable(
         modifier =
             modifier
                 .clip(shape)
-                .mikuGlassRim(shape)
+                .mikuNeumorphicButton(shape, night = mikuGlassIsNight())
                 .motionTestValues { squishiness() exportAs TileMotionTestKeys.Squishness }
                 .verticalSquish(squishiness),
         useModifierBasedImplementation = true,

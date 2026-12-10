@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -43,8 +44,7 @@ fun mikuGlassIsNight(): Boolean = MaterialTheme.colorScheme.surface.luminance() 
 fun mikuGlassFill(): Color = Color.White.copy(alpha = MikuGlass.fillAlpha(mikuGlassIsNight()))
 
 /**
- * Draws a thin top-lit rim inside [shape] on top of the content. Clips itself, so it works with
- * or without an outer clip.
+ * Draws a Glassmorphism frost sheen and diagonal top-left refractive rim inside [shape].
  */
 fun Modifier.mikuGlassRim(shape: Shape): Modifier {
     if (!MikuGlass.enabled || MikuGlass.rimWidthDp <= 0f) return this
@@ -55,23 +55,79 @@ fun Modifier.mikuGlassRim(shape: Shape): Modifier {
                 is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
                 is Outline.Generic -> outline.path
             }
-        val brush =
-            Brush.verticalGradient(
+        val sheenBrush =
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.14f),
+                0.45f to Color.White.copy(alpha = 0.03f),
+                1f to Color.Transparent,
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            )
+        val rimBrush =
+            Brush.linearGradient(
                 0f to Color.White.copy(alpha = MikuGlass.rimTopAlpha),
+                0.5f to Color.White.copy(alpha = (MikuGlass.rimTopAlpha + MikuGlass.rimBottomAlpha) * 0.45f),
                 1f to Color.White.copy(alpha = MikuGlass.rimBottomAlpha),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
             )
         val stroke = Stroke(width = MikuGlass.rimWidthDp.dp.toPx() * 2f)
         onDrawWithContent {
             drawContent()
-            clipPath(path) { drawPath(path, brush, style = stroke) }
+            clipPath(path) {
+                drawPath(path, sheenBrush)
+                drawPath(path, rimBrush, style = stroke)
+            }
         }
     }
 }
 
-/** Top-lit rim gradient (white, fading towards the bottom) for custom draw code. */
+/**
+ * Draws a Neumorphism soft-embossed button treatment inside [shape]: diagonal light-to-shadow
+ * surface gradient paired with a top-left highlight bevel and bottom-right shadow bevel.
+ */
+fun Modifier.mikuNeumorphicButton(shape: Shape, night: Boolean = true): Modifier {
+    if (!MikuGlass.enabled) return this
+    return drawWithCache {
+        val path =
+            when (val outline = shape.createOutline(size, layoutDirection, this)) {
+                is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+                is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+                is Outline.Generic -> outline.path
+            }
+        val surfaceBrush =
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = if (night) 0.12f else 0.34f),
+                0.52f to Color.Transparent,
+                1f to Color.Black.copy(alpha = if (night) 0.22f else 0.08f),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            )
+        val bevelBrush =
+            Brush.linearGradient(
+                0f to Color.White.copy(alpha = if (night) 0.42f else 0.72f),
+                0.48f to Color.White.copy(alpha = if (night) 0.06f else 0.15f),
+                0.55f to Color.Black.copy(alpha = if (night) 0.14f else 0.06f),
+                1f to Color.Black.copy(alpha = if (night) 0.40f else 0.20f),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            )
+        val stroke = Stroke(width = 2.0.dp.toPx() * 2f)
+        onDrawWithContent {
+            drawContent()
+            clipPath(path) {
+                drawPath(path, surfaceBrush)
+                drawPath(path, bevelBrush, style = stroke)
+            }
+        }
+    }
+}
+
+/** Top-lit diagonal rim gradient for custom draw code. */
 fun mikuGlassRimBrush(): Brush =
-    Brush.verticalGradient(
+    Brush.linearGradient(
         0f to Color.White.copy(alpha = MikuGlass.rimTopAlpha),
+        0.5f to Color.White.copy(alpha = (MikuGlass.rimTopAlpha + MikuGlass.rimBottomAlpha) * 0.45f),
         1f to Color.White.copy(alpha = MikuGlass.rimBottomAlpha),
     )
 
