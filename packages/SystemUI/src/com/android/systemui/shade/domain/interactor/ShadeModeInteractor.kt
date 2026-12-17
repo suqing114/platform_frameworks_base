@@ -122,16 +122,13 @@ constructor(
             }
         }
 
+    private val isDualShadeActive: Boolean
+        get() = isDualShadeEnabled && shadeConfigRepository.isPortraitShade
+
     override val isFullWidthShade: Boolean
         get() {
-            return if (DualShadeFlag.isEnabled) {
-                if (isDualShadeEnabled) {
-                    // Dual Shade should be shown
-                    shadeConfigRepository.isFullWidthShade
-                } else {
-                    // Single shade should be shown
-                    true
-                }
+            return if (DualShadeFlag.isEnabled && isDualShadeActive) {
+                shadeConfigRepository.isFullWidthShade
             } else {
                 !shadeConfigRepository.legacyUseSplitShade
             }
@@ -144,10 +141,10 @@ constructor(
 
     override val shadeMode: ShadeMode
         get() {
-            return if (DualShadeFlag.isEnabled) {
-                if (isDualShadeEnabled) ShadeMode.Dual else ShadeMode.Single
-            } else {
-                if (isFullWidthShade) ShadeMode.Single else ShadeMode.Split
+            return when {
+                DualShadeFlag.isEnabled && isDualShadeActive -> ShadeMode.Dual
+                isFullWidthShade -> ShadeMode.Single
+                else -> ShadeMode.Split
             }
         }
 

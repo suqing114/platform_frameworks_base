@@ -14,17 +14,21 @@
      limitations under the License.
 -->
 
-<!-- Used as the canonical button shape. -->
-
+<!-- Canonical button shape: must remain a GradientDrawable inside <inset> for setupcompat compatibility. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
        android:insetLeft="@dimen/button_inset_horizontal_material"
        android:insetTop="@dimen/button_inset_vertical_material"
        android:insetRight="@dimen/button_inset_horizontal_material"
        android:insetBottom="@dimen/button_inset_vertical_material">
     <shape android:shape="rectangle"
-           android:tint="?attr/colorButtonNormal">
+           android:tint="?attr/colorButtonNormal"
+           android:tintMode="multiply">
         <corners android:radius="?attr/buttonCornerRadius" />
-        <solid android:color="@color/white" />
+        <gradient
+            android:angle="315"
+            android:startColor="#FFFFFFFF"
+            android:centerColor="#FFF8F8F8"
+            android:endColor="#FFE8E8E8" />
         <padding android:left="@dimen/button_padding_horizontal_material"
                  android:top="@dimen/button_padding_vertical_material"
                  android:right="@dimen/button_padding_horizontal_material"

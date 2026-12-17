@@ -19,6 +19,7 @@ package com.android.systemui.shade.ui
 import android.content.Context
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
+import com.android.systemui.miku.glass.MikuGlass
 import com.android.systemui.res.R
 
 object ShadeColors {
@@ -33,13 +34,13 @@ object ShadeColors {
     @JvmStatic
     fun shadePanel(context: Context, blurSupported: Boolean, withScrim: Boolean): Int {
         return if (blurSupported) {
+            val base =
+                if (MikuGlass.enabled) MikuGlass.shadePanelColor(context)
+                else panelColor(context, true)
             if (withScrim) {
-                ColorUtils.compositeColors(
-                    panelColor(context, true),
-                    shadePanelScrimBehind(context),
-                )
+                ColorUtils.compositeColors(base, shadePanelScrimBehind(context))
             } else {
-                panelColor(context, true)
+                base
             }
         } else {
             panelColor(context, false)
@@ -57,6 +58,7 @@ object ShadeColors {
 
     @JvmStatic
     fun shadePanelScrimBehind(context: Context): Int {
+        if (MikuGlass.enabled) return MikuGlass.shadeScrimColor(context)
         return context.resources.getColor(
             com.android.internal.R.color.shade_panel_scrim,
             context.theme,
@@ -65,6 +67,7 @@ object ShadeColors {
 
     @JvmStatic
     private fun notificationScrimStandard(context: Context): Int {
+        if (MikuGlass.enabled) return MikuGlass.notificationPanelColor(context)
         return ColorUtils.setAlphaComponent(
             context.getColor(R.color.notification_scrim_base),
             (0.5f * 255).toInt(),

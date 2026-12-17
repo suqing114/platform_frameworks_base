@@ -40,6 +40,7 @@ import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
+import com.android.systemui.miku.glass.MikuGlass;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
@@ -78,6 +79,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
     private int mNormalColor;
+    private int mOpaqueColor;
     private final int convexR = 9;
     private final int concaveR = 22;
 
@@ -111,6 +113,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
                     }
                 }
             });
+    // MikuUI glass: whether the row is on the unoccluded lockscreen (set by the row itself).
+    private boolean mMikuGlassOnKeyguard = false;
 
     public NotificationBackgroundView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -119,6 +123,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 R.color.notification_state_color_light);
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
+        mOpaqueColor = mContext.getColor(com.android.internal.R.color.materialColorSurfaceContainer);
         mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
@@ -170,7 +175,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (!NotificationAddXOnHoverToDismiss.isEnabled()) {
                 if (mBackground != null) {
                     Rect bounds = calculateBackgroundBoundsInLegacyMode();
-                    if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null
+                    if ((isLockscreenBlurForNotificationsEnabled() || MikuGlass.lockscreenBlur) && mBlurDrawable != null
                             && mShouldBlurBehind) {
                         mBlurDrawable.setBounds(bounds.left, bounds.top, bounds.right,
                                 bounds.bottom);
@@ -180,6 +185,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
                     mBackground.setBounds(bounds);
                     mBackground.draw(canvas);
+                    drawMikuGlassRim(canvas, bounds);
                 }
                 canvas.restore();
                 return;
@@ -193,7 +199,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (mDrawDismissButtonCutout) {
                 canvas.clipPath(calculateDismissButtonCutoutPath(backgroundBounds));
             }
-            if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null
+            if ((isLockscreenBlurForNotificationsEnabled() || MikuGlass.lockscreenBlur) && mBlurDrawable != null
                     && mShouldBlurBehind) {
                 mBlurDrawable.setBounds(backgroundBounds);
                 updateBlurDrawableCornerRadii();
@@ -202,6 +208,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (mBackground != null) {
                 mBackground.setBounds(backgroundBounds);
                 mBackground.draw(canvas);
+                drawMikuGlassRim(canvas, backgroundBounds);
             }
 
             canvas.restore();
@@ -211,6 +218,38 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Override
     public void onParentAlphaChanged(float alpha) {
         mAlphaPropagationHelper.setParentAlpha(alpha);
+    }
+
+    /**
+     * MikuUI glass: a card is "untinted" when it uses the normal color, or 0 which
+     * ActivatableNotificationView passes for normal cards (notificationBackgroundTintOptimization).
+     */
+    private boolean isMikuGlassUntinted(int tintColor) {
+        return tintColor == 0 || tintColor == mNormalColor || tintColor == mOpaqueColor;
+    }
+
+    private int mikuGlassCardColor() {
+        return MikuGlass.notificationCardColor(getContext(), mMikuGlassOnKeyguard);
+    }
+
+    /** MikuUI glass: lockscreen cards use a neutral tint instead of the shade's white fill. */
+    public void setMikuGlassOnKeyguard(boolean onKeyguard) {
+        if (mMikuGlassOnKeyguard == onKeyguard) {
+            return;
+        }
+        mMikuGlassOnKeyguard = onKeyguard;
+        if (MikuGlass.enabled && mBackground != null) {
+            setTint(mTintColor);
+        }
+    }
+
+    /** MikuUI glass: thin top-lit rim around an untinted (glass) notification card. */
+    private void drawMikuGlassRim(Canvas canvas, @Nullable Rect bounds) {
+        if (bounds == null || !MikuGlass.enabled || !isMikuGlassUntinted(mTintColor)) {
+            return;
+        }
+        MikuGlass.drawRim(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom,
+                mCornerRadii, getResources().getDisplayMetrics().density);
     }
 
     private Path calculateDismissButtonCutoutPath(Rect backgroundBounds) {
@@ -322,7 +361,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     public void setShouldBlurBehind(boolean shouldBlurBehind) {
-        if (!isLockscreenBlurForNotificationsEnabled() || mShouldBlurBehind == shouldBlurBehind) {
+        if (!(isLockscreenBlurForNotificationsEnabled() || MikuGlass.lockscreenBlur) || mShouldBlurBehind == shouldBlurBehind) {
             return;
         }
 
@@ -427,7 +466,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     public void setTint(int tintColor) {
         Drawable baseLayer = getBaseBackgroundLayer();
-        ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
+        final boolean isGlass = MikuGlass.enabled && isMikuGlassUntinted(tintColor);
+        final int drawColor = isGlass ? mikuGlassCardColor() : tintColor;
+        GradientDrawable gd = (GradientDrawable) baseLayer.mutate();
+        gd.setTintList(null);
+        gd.setColor(drawColor);
         mTintColor = tintColor;
         setStatefulColors();
         invalidate();

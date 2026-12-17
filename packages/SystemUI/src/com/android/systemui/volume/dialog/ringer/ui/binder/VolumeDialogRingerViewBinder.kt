@@ -43,6 +43,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.R as internalR
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
+import com.android.systemui.miku.glass.MikuGlass
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.ringer.ui.util.VolumeDialogRingerDrawerTransitionListener
@@ -333,7 +334,12 @@ constructor(
         if (viewModel.showBlur) {
             val layers = (background as LayerDrawable)
             (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
-            (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
+            val surface = layers.getDrawable(1) as GradientDrawable
+            if (MikuGlass.enabled && supported) {
+                MikuGlass.applyGlass(surface, MikuGlass.panelColor(context), context)
+            } else {
+                surface.setColor(panelWithSE0(context, supported))
+            }
         }
     }
 
@@ -482,6 +488,13 @@ constructor(
             setBackgroundResource(R.drawable.volume_ringer_item_bg)
             setColorFilter(context.getColor(internalR.color.materialColorOnSurface))
             background = background.mutate()
+            if (MikuGlass.enabled) {
+                MikuGlass.applyGlass(
+                    (background as? InsetDrawable)?.drawable,
+                    MikuGlass.fillColor(context),
+                    context,
+                )
+            }
         }
         setOnClickListener {
             viewModel.onRingerButtonClicked(buttonViewModel.ringerMode, isSelected)

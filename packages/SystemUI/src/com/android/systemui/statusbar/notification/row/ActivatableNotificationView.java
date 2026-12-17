@@ -44,6 +44,7 @@ import com.android.internal.jank.InteractionJankMonitor.Configuration;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
+import com.android.systemui.miku.glass.MikuGlass;
 import com.android.systemui.res.R;
 import com.android.systemui.shade.TouchLogger;
 import com.android.systemui.statusbar.NotificationShelf;
@@ -375,6 +376,9 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean usesTransparentBackground() {
+        if (MikuGlass.enabled && (!mOnKeyguard || MikuGlass.lockscreenBlur)) {
+            return true;
+        }
         return mIsBlurSupported && (!mOnKeyguard || isLockscreenBlurForNotificationsEnabled());
     }
 
@@ -880,6 +884,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             return;
         }
         mOnKeyguard = onKeyguard;
+        mBackgroundNormal.setMikuGlassOnKeyguard(mOnKeyguard);
         updateBackgroundTint();
         setShouldBlurBehind();
     }
