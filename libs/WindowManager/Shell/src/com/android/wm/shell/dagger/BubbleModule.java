@@ -111,12 +111,22 @@ public abstract class BubbleModule {
                         context.getSystemService(android.app.ActivityManager.class);
                 if (am != null && am.isLowRamDevice()) return false;
                 return com.android.wm.shell.shared.bubbles.BubbleFlagHelper
-                        .enableCreateAnyBubble();
+                        .enableBubbleAnything();
+            }
+
+            @Override
+            public boolean isPinningEnabled(int displayId) {
+                return base.isPinningEnabled(displayId);
             }
 
             @Override
             public boolean isScrimEnabled(int displayId) {
                 return base.isScrimEnabled(displayId);
+            }
+
+            @Override
+            public boolean isFocusOutlineEnabled(int displayId) {
+                return base.isFocusOutlineEnabled(displayId);
             }
         };
     }

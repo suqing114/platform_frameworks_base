@@ -3669,8 +3669,7 @@ public class BubbleController implements ConfigurationChangeListener,
     // Miku: open a notification's content intent in an app bubble.
     private boolean mikuCanExpandAppBubble() {
         if (!mFeatureConfig.areAppBubblesSupported()) return false;
-        return !com.android.wm.shell.shared.bubbles.BubbleFlagHelper.enableRootTaskForBubble()
-                || mBubbleHelper.getAppBubbleRootTaskToken() != null;
+        return mBubbleHelper.getAppBubbleRootTaskToken() != null;
     }
 
     private void mikuExpandAppBubble(PendingIntent pendingIntent, UserHandle user) {

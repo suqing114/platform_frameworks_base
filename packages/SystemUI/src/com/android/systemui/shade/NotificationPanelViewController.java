@@ -2307,7 +2307,9 @@ public final class NotificationPanelViewController implements
 
             /** The pinned HUN being touched is the top heads-up entry. */
             private NotificationEntry hunEntryFor(ExpandableNotificationRow row) {
-                NotificationEntry top = mHeadsUpManager.getTopEntry();
+                com.android.systemui.statusbar.notification.headsup.AlertModel topAlert =
+                        mHeadsUpManager.getTopEntry();
+                NotificationEntry top = topAlert != null ? topAlert.getEntry() : null;
                 return top != null && top.getKey().equals(row.getKey()) ? top : null;
             }
         });

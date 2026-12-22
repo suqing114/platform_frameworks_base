@@ -465,7 +465,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             int height = MeasureSpec.getSize(heightMeasureSpec);
             if (mMikuResizeBar != null) {
                 // Miku: leave room for the resize strip under the app.
-                height = max(0, height - mMikuResizeBarHeight);
+                height = Math.max(0, height - mMikuResizeBarHeight);
             }
             measureChild(mTaskView, widthMeasureSpec, MeasureSpec.makeMeasureSpec(height,
                     MeasureSpec.getMode(heightMeasureSpec)));
